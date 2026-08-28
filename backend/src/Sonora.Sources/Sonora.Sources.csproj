@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Sonora.Application\Sonora.Application.csproj" />
+  </ItemGroup>
+</Project>
