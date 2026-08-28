@@ -8,10 +8,11 @@
 - Prompt 4: DatabaseBootstrapper auto-selects local Postgres/Redis or Docker Compose, applies EF migrations in Development.
 - Prompt 5: Minimal API host — Serilog, MediatR, FluentValidation pipeline, error envelope, `/v1` endpoint groups, health, CORS, Swagger in Development.
 - Prompt 6: `IMusicSource` abstraction, registry (priority + adFreeOnly), `HttpMusicSource`, `AddSources` with no concrete sources registered.
+- Prompt 7: Audius adapter (discovery node cache, search/metadata/stream, Polly retry + circuit breaker, stubbed HTTP tests).
 
 ## Current prompt
 
-None. Prompt 6 is done.
+None. Prompt 7 is done.
 
 ## Known issues
 
@@ -35,4 +36,5 @@ None. Prompt 6 is done.
 - Features register HTTP routes by implementing `IEndpointGroup` (static `Map` for call sites like `SearchEndpoints.Map(group)`). `MapEndpointGroups()` maps them under `/v1`.
 - 500 responses use a generic message; the exception is logged, not returned. `RateLimitedException` sets the `Retry-After` header.
 - CORS: any origin in Development; `Cors:Origins` in Production.
-- `docs/spec.md` has no Section 3.3. Source contracts follow Prompt 6. Registry orders by ascending `Priority` (then key). `AddSources` registers only `IMusicSourceRegistry`. `SearchQuery.Types` is `IReadOnlyList<string>`. `TrackMetadata` includes the TrackCandidate identity fields plus `AlbumName` and `ReleaseYear`.
+- `docs/spec.md` has no Section 3.3. Source contracts follow Prompt 6. Registry orders by ascending `Priority` (then key). `AddSources` registers the registry and, when `Sources:Audius:Enabled` is true, `AudiusMusicSource`. `SearchQuery.Types` is `IReadOnlyList<string>`. `TrackMetadata` includes identity fields plus `AlbumName`, `ReleaseYear`, and `OfflineAllowed` (from Audius `downloadable`).
+- Audius: `GET https://api.audius.co` discovery, cache 1h, failover to another node on 5xx/429/408. `app_name` on `/v1` requests (default `Sonora`). Optional `x-api-key` from `Sources:Audius:ApiKey` or `Audius:ApiKey` ([docs](https://audius.co/skill.md)). Stream URL is handed to the client (`audio/mpeg`); the server does not download `/stream`. Polly: 3 retries with exponential backoff + jitter, advanced circuit breaker 5 failures / 30s open 60s. Official REST docs URL from the prompt 404s; endpoints match `https://api.audius.co/v1` and live discovery JSON.

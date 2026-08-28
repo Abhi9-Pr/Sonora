@@ -1,0 +1,24 @@
+{
+  "data": {
+    "id": "D7KyD",
+    "title": "Night Ride",
+    "duration": 210,
+    "isrc": "USRC17607839",
+    "bitrate": 320,
+    "downloadable": true,
+    "play_count": 1500,
+    "release_date": "2019-12-19T00:00:00Z",
+    "artwork": {
+      "150x150": "https://cdn.example/150.jpg",
+      "480x480": "https://cdn.example/480.jpg",
+      "1000x1000": "https://cdn.example/1000.jpg"
+    },
+    "user": {
+      "name": "Some Artist",
+      "handle": "someartist"
+    },
+    "album_backlink": {
+      "playlist_name": "Night Drives"
+    }
+  }
+}

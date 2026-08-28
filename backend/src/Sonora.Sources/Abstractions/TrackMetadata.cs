@@ -9,4 +9,5 @@ public sealed record TrackMetadata(
     string? ArtworkUrl,
     string? Isrc,
     string? AlbumName,
-    int? ReleaseYear);
+    int? ReleaseYear,
+    bool OfflineAllowed);
