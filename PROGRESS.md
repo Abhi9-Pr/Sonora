@@ -5,16 +5,16 @@
 - Prompt 1: Repository skeleton (.NET 8 solution, docker-compose, editorconfig, gitignore, README).
 - Prompt 2: Domain entities (Track, Artist, User, Playlist, PlayEvent, Feedback) and TextNormalizer with 18 title-normalization cases.
 - Prompt 3: EF Core 8 + Npgsql + pgvector, SonoraDbContext, per-entity configurations, InitialCreate migration, AddInfrastructure.
+- Prompt 4: DatabaseBootstrapper auto-selects local Postgres/Redis or Docker Compose, applies EF migrations in Development.
 
 ## Current prompt
 
-None. Prompt 3 is done.
+None. Prompt 4 is done.
 
 ## Known issues
 
 - `docs/spec.md` still has no Section 5. Schema was mapped from Prompt 2 entities plus the indexes/extensions listed in Prompt 3.
-- The initial migration has not been applied to a running database in this session. Apply it against the compose Postgres instance before relying on persistence.
-- Creating the HNSW index inside an EF transaction can fail on some Postgres setups (`CREATE INDEX ... USING hnsw` cannot run in a transaction). If `dotnet ef database update` errors on that index, rerun it with a migration that uses `migrationBuilder.Sql(..., suppressTransaction: true)` for the HNSW index.
+- Creating the HNSW index inside an EF transaction can fail on some Postgres setups (`CREATE INDEX ... USING hnsw` cannot run in a transaction). If Development auto-migrate errors on that index, rerun with `migrationBuilder.Sql(..., suppressTransaction: true)` for the HNSW index.
 
 ## Decisions log
 
@@ -29,3 +29,4 @@ None. Prompt 3 is done.
 - Track `FeatureVector` / `TagVector` are `float[]?` in Domain and mapped to `vector(64)` / `vector(128)` in Infrastructure so Domain does not reference pgvector.
 - Connection string key is `ConnectionStrings:Postgres`. `dotnet ef` uses `DesignTimeDbContextFactory` (no Design package on the API project).
 - Composite keys: `track_artists` (track_id, artist_id, role), `track_source_links` (track_id, source_key), `playlist_items` (playlist_id, track_id), `feedback` (user_id, track_id, created_at).
+- Database bootstrap probes `127.0.0.1:5432` / `:6379` first (2s), then `docker info` or the Docker named pipe/socket, then `docker compose up -d` for the missing service. Set `Database:SkipBootstrap` to true in CI. Auto-migrate runs only when `IHostEnvironment.IsDevelopment()` is true.
