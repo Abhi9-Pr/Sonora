@@ -6,14 +6,15 @@
 - Prompt 2: Domain entities (Track, Artist, User, Playlist, PlayEvent, Feedback) and TextNormalizer with 18 title-normalization cases.
 - Prompt 3: EF Core 8 + Npgsql + pgvector, SonoraDbContext, per-entity configurations, InitialCreate migration, AddInfrastructure.
 - Prompt 4: DatabaseBootstrapper auto-selects local Postgres/Redis or Docker Compose, applies EF migrations in Development.
+- Prompt 5: Minimal API host — Serilog, MediatR, FluentValidation pipeline, error envelope, `/v1` endpoint groups, health, CORS, Swagger in Development.
 
 ## Current prompt
 
-None. Prompt 4 is done.
+None. Prompt 5 is done.
 
 ## Known issues
 
-- `docs/spec.md` still has no Section 5. Schema was mapped from Prompt 2 entities plus the indexes/extensions listed in Prompt 3.
+- `docs/spec.md` still has no Section 5 or Section 8. The error envelope matches the Prompt 5 JSON, not an in-repo spec section.
 - Creating the HNSW index inside an EF transaction can fail on some Postgres setups (`CREATE INDEX ... USING hnsw` cannot run in a transaction). If Development auto-migrate errors on that index, rerun with `migrationBuilder.Sql(..., suppressTransaction: true)` for the HNSW index.
 
 ## Decisions log
@@ -30,3 +31,6 @@ None. Prompt 4 is done.
 - Connection string key is `ConnectionStrings:Postgres`. `dotnet ef` uses `DesignTimeDbContextFactory` (no Design package on the API project).
 - Composite keys: `track_artists` (track_id, artist_id, role), `track_source_links` (track_id, source_key), `playlist_items` (playlist_id, track_id), `feedback` (user_id, track_id, created_at).
 - Database bootstrap probes `127.0.0.1:5432` / `:6379` first (2s), then `docker info` or the Docker named pipe/socket, then `docker compose up -d` for the missing service. Set `Database:SkipBootstrap` to true in CI. Auto-migrate runs only when `IHostEnvironment.IsDevelopment()` is true.
+- Features register HTTP routes by implementing `IEndpointGroup` (static `Map` for call sites like `SearchEndpoints.Map(group)`). `MapEndpointGroups()` maps them under `/v1`.
+- 500 responses use a generic message; the exception is logged, not returned. `RateLimitedException` sets the `Retry-After` header.
+- CORS: any origin in Development; `Cors:Origins` in Production.

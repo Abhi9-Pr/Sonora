@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Sonora.Application\Sonora.Application.csproj" />
     <ProjectReference Include="..\Sonora.Infrastructure\Sonora.Infrastructure.csproj" />
     <ProjectReference Include="..\Sonora.Sources\Sonora.Sources.csproj" />
