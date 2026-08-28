@@ -16,7 +16,9 @@ public sealed class Track
         int? durationMs,
         string? artworkUrl,
         int? releaseYear,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        float[]? featureVector,
+        float[]? tagVector)
     {
         Id = id;
         Title = title;
@@ -27,6 +29,8 @@ public sealed class Track
         ArtworkUrl = artworkUrl;
         ReleaseYear = releaseYear;
         CreatedAt = createdAt;
+        FeatureVector = featureVector;
+        TagVector = tagVector;
     }
 
     public Guid Id { get; private set; }
@@ -38,6 +42,8 @@ public sealed class Track
     public string? ArtworkUrl { get; private set; }
     public int? ReleaseYear { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    public float[]? FeatureVector { get; private set; }
+    public float[]? TagVector { get; private set; }
     public IReadOnlyCollection<TrackArtist> TrackArtists => _trackArtists.AsReadOnly();
     public IReadOnlyCollection<TrackSourceLink> SourceLinks => _sourceLinks.AsReadOnly();
 
@@ -71,7 +77,9 @@ public sealed class Track
             durationMs,
             NormalizeOptional(artworkUrl),
             releaseYear,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            featureVector: null,
+            tagVector: null);
     }
 
     public TrackArtist AddArtist(Guid artistId, ArtistRole role)
