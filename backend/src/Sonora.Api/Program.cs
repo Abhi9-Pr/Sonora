@@ -7,6 +7,7 @@ using Sonora.Api.Logging;
 using Sonora.Application;
 using Sonora.Infrastructure;
 using Sonora.Infrastructure.Startup;
+using Sonora.Sources;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -36,6 +37,7 @@ try
 
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddSources(builder.Configuration);
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddSonoraCors(builder.Environment, builder.Configuration);
 

@@ -7,14 +7,15 @@
 - Prompt 3: EF Core 8 + Npgsql + pgvector, SonoraDbContext, per-entity configurations, InitialCreate migration, AddInfrastructure.
 - Prompt 4: DatabaseBootstrapper auto-selects local Postgres/Redis or Docker Compose, applies EF migrations in Development.
 - Prompt 5: Minimal API host — Serilog, MediatR, FluentValidation pipeline, error envelope, `/v1` endpoint groups, health, CORS, Swagger in Development.
+- Prompt 6: `IMusicSource` abstraction, registry (priority + adFreeOnly), `HttpMusicSource`, `AddSources` with no concrete sources registered.
 
 ## Current prompt
 
-None. Prompt 5 is done.
+None. Prompt 6 is done.
 
 ## Known issues
 
-- `docs/spec.md` still has no Section 5 or Section 8. The error envelope matches the Prompt 5 JSON, not an in-repo spec section.
+- `docs/spec.md` still has no Section 5, Section 8, or Section 3.3. Error envelope and source contracts follow the prompts, not in-repo spec sections.
 - Creating the HNSW index inside an EF transaction can fail on some Postgres setups (`CREATE INDEX ... USING hnsw` cannot run in a transaction). If Development auto-migrate errors on that index, rerun with `migrationBuilder.Sql(..., suppressTransaction: true)` for the HNSW index.
 
 ## Decisions log
@@ -34,3 +35,4 @@ None. Prompt 5 is done.
 - Features register HTTP routes by implementing `IEndpointGroup` (static `Map` for call sites like `SearchEndpoints.Map(group)`). `MapEndpointGroups()` maps them under `/v1`.
 - 500 responses use a generic message; the exception is logged, not returned. `RateLimitedException` sets the `Retry-After` header.
 - CORS: any origin in Development; `Cors:Origins` in Production.
+- `docs/spec.md` has no Section 3.3. Source contracts follow Prompt 6. Registry orders by ascending `Priority` (then key). `AddSources` registers only `IMusicSourceRegistry`. `SearchQuery.Types` is `IReadOnlyList<string>`. `TrackMetadata` includes the TrackCandidate identity fields plus `AlbumName` and `ReleaseYear`.
