@@ -9,10 +9,11 @@
 - Prompt 5: Minimal API host — Serilog, MediatR, FluentValidation pipeline, error envelope, `/v1` endpoint groups, health, CORS, Swagger in Development.
 - Prompt 6: `IMusicSource` abstraction, registry (priority + adFreeOnly), `HttpMusicSource`, `AddSources` with no concrete sources registered.
 - Prompt 7: Audius adapter (discovery node cache, search/metadata/stream, Polly retry + circuit breaker, stubbed HTTP tests).
+- Prompt 8: Unified search (`GET /v1/search`), `ITrackMatcher`, track upsert, Redis `ICacheService`.
 
 ## Current prompt
 
-None. Prompt 7 is done.
+None. Prompt 8 is done.
 
 ## Known issues
 
@@ -36,5 +37,6 @@ None. Prompt 7 is done.
 - Features register HTTP routes by implementing `IEndpointGroup` (static `Map` for call sites like `SearchEndpoints.Map(group)`). `MapEndpointGroups()` maps them under `/v1`.
 - 500 responses use a generic message; the exception is logged, not returned. `RateLimitedException` sets the `Retry-After` header.
 - CORS: any origin in Development; `Cors:Origins` in Production.
+- Search: `SearchTracksHandler` fans out to `IMusicSourceCatalog` (3s per source), merges via `ITrackMatcher` (ISRC or TitleNorm + ±4000ms; ISRC confidence 1.0 otherwise Dice token-set ratio). Differing ISRCs do not merge. Results cache 6h in Redis under `search:{titleNorm}:{sources}:{adFreeOnly}:{limit}`. Application depends on `ICacheService` only; Redis stays in Infrastructure. `GET /v1/search` validates `q` 1..200 and `limit` 1..50 (default 25); `adFreeOnly` defaults true. `docs/spec.md` still has no Section 8 — DTO field names follow Prompt 8.
 - `docs/spec.md` has no Section 3.3. Source contracts follow Prompt 6. Registry orders by ascending `Priority` (then key). `AddSources` registers the registry and, when `Sources:Audius:Enabled` is true, `AudiusMusicSource`. `SearchQuery.Types` is `IReadOnlyList<string>`. `TrackMetadata` includes identity fields plus `AlbumName`, `ReleaseYear`, and `OfflineAllowed` (from Audius `downloadable`).
 - Audius: `GET https://api.audius.co` discovery, cache 1h, failover to another node on 5xx/429/408. `app_name` on `/v1` requests (default `Sonora`). Optional `x-api-key` from `Sources:Audius:ApiKey` or `Audius:ApiKey` ([docs](https://audius.co/skill.md)). Stream URL is handed to the client (`audio/mpeg`); the server does not download `/stream`. Polly: 3 retries with exponential backoff + jitter, advanced circuit breaker 5 failures / 30s open 60s. Official REST docs URL from the prompt 404s; endpoints match `https://api.audius.co/v1` and live discovery JSON.

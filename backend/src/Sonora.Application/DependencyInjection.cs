@@ -1,8 +1,7 @@
-using System.Reflection;
 using FluentValidation;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Sonora.Application.Common.Behaviours;
+using Sonora.Application.Search;
 
 namespace Sonora.Application;
 
@@ -10,7 +9,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        var assembly = Assembly.GetExecutingAssembly();
+        var assembly = typeof(DependencyInjection).Assembly;
 
         services.AddMediatR(configuration =>
         {
@@ -18,6 +17,7 @@ public static class DependencyInjection
             configuration.AddOpenBehavior(typeof(ValidationBehaviour<,>));
         });
         services.AddValidatorsFromAssembly(assembly);
+        services.AddSingleton<ITrackMatcher, TrackMatcher>();
 
         return services;
     }
