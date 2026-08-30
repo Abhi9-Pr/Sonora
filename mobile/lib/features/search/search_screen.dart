@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sonora/core/di/providers.dart';
 import 'package:sonora/features/search/search_controller.dart';
 import 'package:sonora/shared/play_track.dart';
+import 'package:sonora/shared/widgets/feedback_states.dart';
+import 'package:sonora/shared/widgets/track_list_skeleton.dart';
 import 'package:sonora/shared/widgets/track_tile.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -50,21 +52,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _body(SearchUiState search) {
     return switch (search.status) {
-      SearchStatus.idle => const Center(child: Text('Search for a track.')),
-      SearchStatus.loading => const Center(child: CircularProgressIndicator()),
-      SearchStatus.empty => const Center(child: Text('No tracks found.')),
-      SearchStatus.error => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(search.errorMessage ?? 'Something went wrong.'),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: ref.read(searchControllerProvider.notifier).retry,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+      SearchStatus.idle => const EmptyState(
+          icon: Icons.search,
+          title: 'Search for a track',
+          message: 'Find music from ad-free sources.',
+        ),
+      SearchStatus.loading => const TrackListSkeleton(),
+      SearchStatus.empty => const EmptyState(
+          icon: Icons.music_off,
+          title: 'No tracks found',
+          message: 'Try a different title or artist.',
+        ),
+      SearchStatus.error => ErrorState(
+          message: search.errorMessage ?? 'Something went wrong. Try again.',
+          onRetry: () => ref.read(searchControllerProvider.notifier).retry(),
         ),
       SearchStatus.data => ListView.separated(
           itemCount: search.results.length,

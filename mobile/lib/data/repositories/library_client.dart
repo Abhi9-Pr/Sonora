@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:sonora/data/api/dto_mappers.dart';
 import 'package:sonora/data/api/dtos/playlist_dtos.dart';
+import 'package:sonora/data/api/api_error_mapper.dart';
 import 'package:sonora/data/api/sonora_api.dart';
 import 'package:sonora/data/api/sonora_api_exception.dart';
 import 'package:sonora/data/local/library_local_store.dart';
@@ -85,15 +86,5 @@ class LibraryClient {
     await _store.deletePlaylist(id);
   }
 
-  static Object unwrap(DioException error) {
-    final wrapped = error.error;
-    if (wrapped is SonoraApiException) {
-      return wrapped;
-    }
-    return SonoraApiException(
-      error: 'network_error',
-      message: error.message ?? 'Network request failed.',
-      statusCode: error.response?.statusCode,
-    );
-  }
+  static SonoraApiException unwrap(DioException error) => ApiErrorMapper.fromDio(error);
 }

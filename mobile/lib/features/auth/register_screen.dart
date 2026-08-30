@@ -63,9 +63,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         _password.text,
                         _name.text.trim(),
                       ),
-              child: auth.busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Register'),
+              child: Text(auth.busy ? 'Creating account…' : 'Register'),
             ),
             TextButton(
               onPressed: () => context.go('/login'),

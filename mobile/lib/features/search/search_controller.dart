@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sonora/data/api/sonora_api_exception.dart';
+import 'package:sonora/data/api/api_error_mapper.dart';
 import 'package:sonora/domain/models/track.dart';
 import 'package:sonora/domain/repositories/music_repository.dart';
 
@@ -97,12 +97,7 @@ class SearchController extends StateNotifier<SearchUiState> {
     }
   }
 
-  String _message(Object error) {
-    if (error is SonoraApiException) {
-      return error.message;
-    }
-    return error.toString();
-  }
+  String _message(Object error) => ApiErrorMapper.message(error);
 
   @override
   void dispose() {

@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
+using Serilog.Events;
 using Serilog.Formatting.Compact;
 using Sonora.Api.Auth;
 using Sonora.Api.Endpoints;
@@ -88,6 +89,14 @@ try
     });
     app.UseSerilogRequestLogging(options =>
     {
+        options.MessageTemplate =
+            "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0} ms";
+        options.GetLevel = (httpContext, elapsed, exception) =>
+            exception is not null
+                ? LogEventLevel.Error
+                : elapsed > 1000
+                    ? LogEventLevel.Warning
+                    : LogEventLevel.Information;
         options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
         {
             diagnosticContext.Set(TraceIdEnricher.PropertyName, httpContext.TraceIdentifier);

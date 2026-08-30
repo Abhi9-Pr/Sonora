@@ -1,8 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sonora/data/api/dtos/auth_dtos.dart';
 import 'package:sonora/data/api/sonora_api.dart';
-import 'package:sonora/data/api/sonora_api_exception.dart';
+import 'package:sonora/data/api/api_error_mapper.dart';
 import 'package:sonora/data/auth/token_store.dart';
 import 'package:sonora/features/auth/auth_state.dart';
 
@@ -84,13 +83,5 @@ class AuthController extends StateNotifier<AuthState> {
     );
   }
 
-  String _message(Object error) {
-    if (error is DioException && error.error is SonoraApiException) {
-      return (error.error! as SonoraApiException).message;
-    }
-    if (error is SonoraApiException) {
-      return error.message;
-    }
-    return error.toString();
-  }
+  String _message(Object error) => ApiErrorMapper.message(error);
 }

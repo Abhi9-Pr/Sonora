@@ -1,8 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sonora/core/di/providers.dart';
+import 'package:sonora/shared/haptics.dart';
+import 'package:sonora/shared/widgets/artwork_image.dart';
 
 class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
@@ -16,6 +17,9 @@ class MiniPlayer extends ConsumerWidget {
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final path = GoRouter.of(context).routerDelegate.currentConfiguration.uri.path;
+    final onNowPlaying = path == '/now-playing';
+    final artTag = current.extras?['trackId'] as String? ?? current.id;
     return Material(
       color: scheme.surfaceContainerHigh,
       child: InkWell(
@@ -25,20 +29,12 @@ class MiniPlayer extends ConsumerWidget {
           child: Row(
             children: [
               const SizedBox(width: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: current.artUri == null
-                      ? ColoredBox(
-                          color: scheme.surfaceContainerHighest,
-                          child: const Icon(Icons.album),
-                        )
-                      : CachedNetworkImage(
-                          imageUrl: current.artUri.toString(),
-                          fit: BoxFit.cover,
-                        ),
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: ArtworkImage(
+                  url: current.artUri?.toString(),
+                  heroTag: onNowPlaying ? null : 'artwork-$artTag',
                 ),
               ),
               const SizedBox(width: 12),
@@ -63,8 +59,10 @@ class MiniPlayer extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                onPressed: () =>
-                    ref.read(playbackControllerProvider.notifier).togglePlayPause(),
+                onPressed: () {
+                  Haptics.tap();
+                  ref.read(playbackControllerProvider.notifier).togglePlayPause();
+                },
                 icon: Icon(playback.playing ? Icons.pause : Icons.play_arrow),
               ),
             ],

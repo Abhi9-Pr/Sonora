@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:sonora/domain/models/playback_handle.dart';
@@ -13,14 +15,24 @@ class SonoraAudioHandler extends BaseAudioHandler
   SonoraAudioHandler() {
     _player.playbackEventStream.map(_transformEvent).pipe(playbackState);
     _player.sequenceStateStream.listen(_onSequenceState);
+    _player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        unawaited(_skipAfterFailure());
+      },
+    );
   }
 
   Stream<Duration> get positionStream => _player.positionStream;
 
+  Stream<String> get playbackFailures => _failures.stream;
+
+  final StreamController<String> _failures = StreamController<String>.broadcast();
   final AudioPlayer _player = AudioPlayer();
   final ConcatenatingAudioSource _playlist = ConcatenatingAudioSource(
     children: [],
   );
+  bool _recovering = false;
 
   Future<void> playDirect(Track track, DirectStream stream) async {
     final item = MediaItem(
@@ -31,12 +43,39 @@ class SonoraAudioHandler extends BaseAudioHandler
       duration: track.duration,
       extras: {'trackId': track.id, 'mimeType': stream.mimeType},
     );
-    await _playlist.clear();
-    await _playlist.add(AudioSource.uri(stream.uri, tag: item));
-    queue.add([item]);
-    mediaItem.add(item);
-    await _player.setAudioSource(_playlist);
-    await play();
+    try {
+      await _playlist.clear();
+      await _playlist.add(AudioSource.uri(stream.uri, tag: item));
+      queue.add([item]);
+      mediaItem.add(item);
+      await _player.setAudioSource(_playlist);
+      await play();
+    } catch (_) {
+      await _skipAfterFailure();
+    }
+  }
+
+  Future<void> _skipAfterFailure() async {
+    if (_recovering) {
+      return;
+    }
+    _recovering = true;
+    try {
+      if (!_failures.isClosed) {
+        _failures.add('Couldn’t play this track. Skipping.');
+      }
+      if (_player.hasNext) {
+        await skipToNext();
+      } else {
+        await stop();
+      }
+    } catch (_) {
+      try {
+        await stop();
+      } catch (_) {}
+    } finally {
+      _recovering = false;
+    }
   }
 
   @override

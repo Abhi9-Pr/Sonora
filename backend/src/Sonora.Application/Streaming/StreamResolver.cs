@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Sonora.Application.Common;
 using Sonora.Application.Common.Caching;
@@ -82,9 +83,14 @@ public sealed class StreamResolver : IStreamResolver
 
             try
             {
+                var started = Stopwatch.StartNew();
                 var handle = await source
                     .ResolveStreamAsync(bindings[source.Key].SourceTrackId, cancellationToken)
                     .ConfigureAwait(false);
+                _logger.LogInformation(
+                    "Source {SourceKey} ResolveStreamAsync completed in {ElapsedMs} ms.",
+                    source.Key,
+                    started.ElapsedMilliseconds);
                 await TrySetCacheAsync(cacheKey, handle, cancellationToken).ConfigureAwait(false);
                 return new Result<PlaybackHandle>.Ok(handle);
             }

@@ -65,6 +65,11 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
+# Android signing (never commit)
+**/android/key.properties
+**/*.jks
+**/*.keystore
+
 # Secrets / env
 .env
 .env.*

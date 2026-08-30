@@ -64,7 +64,7 @@ class LibraryController extends StateNotifier<LibraryUiState> {
       await _client.sync();
       state = state.copyWith(syncing: false);
     } on DioException catch (error) {
-      state = state.copyWith(syncing: false, error: LibraryClient.unwrap(error).toString());
+      state = state.copyWith(syncing: false, error: LibraryClient.unwrap(error).message);
     } catch (error) {
       state = state.copyWith(syncing: false, error: '$error');
     } finally {

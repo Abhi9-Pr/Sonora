@@ -115,7 +115,7 @@ public sealed class AudiusMusicSource : HttpMusicSource
             Logger.LogDebug("Audius GET {Uri}", uri);
 
             using var request = CreateRequest(uri);
-            using var response = await HttpClient.SendAsync(
+            using var response = await SendLoggedAsync(
                     request,
                     HttpCompletionOption.ResponseHeadersRead,
                     cancellationToken)
@@ -178,7 +178,7 @@ public sealed class AudiusMusicSource : HttpMusicSource
         Logger.LogDebug("Audius discovery GET {Uri}", discoveryUri);
 
         using var request = CreateRequest(discoveryUri);
-        using var response = await HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+        using var response = await SendLoggedAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
         var payload = await ReadJsonAsync<AudiusDiscoveryResponse>(response, cancellationToken).ConfigureAwait(false);
         var nodes = (payload.Data ?? [])

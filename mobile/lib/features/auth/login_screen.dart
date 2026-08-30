@@ -56,9 +56,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         _email.text.trim(),
                         _password.text,
                       ),
-              child: auth.busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Sign in'),
+              child: Text(auth.busy ? 'Signing in…' : 'Sign in'),
             ),
             TextButton(
               onPressed: () => context.go('/register'),

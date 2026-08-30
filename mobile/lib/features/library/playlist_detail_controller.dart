@@ -54,7 +54,7 @@ class PlaylistDetailController extends StateNotifier<PlaylistDetailUiState> {
       final latest = await _client.store.getPlaylist(playlistId);
       state = state.copyWith(playlist: latest, loading: false, clearError: true);
     } on DioException catch (error) {
-      state = state.copyWith(loading: false, error: LibraryClient.unwrap(error).toString());
+      state = state.copyWith(loading: false, error: LibraryClient.unwrap(error).message);
     } catch (error) {
       state = state.copyWith(loading: false, error: '$error');
     }

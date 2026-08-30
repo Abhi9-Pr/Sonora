@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sonora/core/di/providers.dart';
+import 'package:sonora/data/api/api_error_mapper.dart';
 import 'package:sonora/data/api/sonora_api_exception.dart';
 import 'package:sonora/domain/models/playback_handle.dart';
 import 'package:sonora/domain/models/track.dart';
@@ -37,6 +38,6 @@ Future<void> playSonoraTrack(BuildContext context, WidgetRef ref, Track track) a
     if (!context.mounted) {
       return;
     }
-    messenger.showSnackBar(SnackBar(content: Text('$error')));
+    messenger.showSnackBar(SnackBar(content: Text(ApiErrorMapper.message(error))));
   }
 }

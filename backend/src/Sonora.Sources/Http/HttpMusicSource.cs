@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -40,6 +41,40 @@ public abstract class HttpMusicSource : IMusicSource
     public abstract Task<TrackMetadata> GetMetadataAsync(
         string sourceTrackId,
         CancellationToken cancellationToken);
+
+    protected async Task<HttpResponseMessage> SendLoggedAsync(
+        HttpRequestMessage request,
+        HttpCompletionOption completionOption,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var started = Stopwatch.StartNew();
+        try
+        {
+            var response = await HttpClient
+                .SendAsync(request, completionOption, cancellationToken)
+                .ConfigureAwait(false);
+            Logger.LogInformation(
+                "Source {SourceKey} {Method} {Uri} completed in {ElapsedMs} ms with HTTP {StatusCode}",
+                Key,
+                request.Method.Method,
+                request.RequestUri,
+                started.ElapsedMilliseconds,
+                (int)response.StatusCode);
+            return response;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException)
+        {
+            Logger.LogWarning(
+                exception,
+                "Source {SourceKey} {Method} {Uri} failed after {ElapsedMs} ms",
+                Key,
+                request.Method.Method,
+                request.RequestUri,
+                started.ElapsedMilliseconds);
+            throw;
+        }
+    }
 
     protected void EnsureSuccessStatusCode(HttpResponseMessage response)
     {

@@ -1,10 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sonora/core/di/providers.dart';
 import 'package:sonora/domain/models/track.dart';
 import 'package:sonora/features/library/add_to_playlist_sheet.dart';
+import 'package:sonora/data/api/api_error_mapper.dart';
 import 'package:sonora/shared/format.dart';
+import 'package:sonora/shared/widgets/artwork_image.dart';
 
 class TrackTile extends ConsumerWidget {
   const TrackTile({
@@ -24,21 +25,10 @@ class TrackTile extends ConsumerWidget {
 
     return ListTile(
       onTap: onTap,
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: track.artworkUrl == null
-              ? ColoredBox(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: const Icon(Icons.album),
-                )
-              : CachedNetworkImage(
-                  imageUrl: track.artworkUrl!,
-                  fit: BoxFit.cover,
-                ),
-        ),
+      leading: SizedBox(
+        width: 48,
+        height: 48,
+        child: ArtworkImage(url: track.artworkUrl),
       ),
       title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
@@ -76,7 +66,7 @@ class TrackTile extends ConsumerWidget {
       await ref.read(libraryControllerProvider.notifier).toggleLike(track);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiErrorMapper.message(error))));
       }
     }
   }

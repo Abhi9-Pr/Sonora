@@ -7,6 +7,8 @@ import 'package:sonora/core/di/providers.dart';
 import 'package:sonora/core/router/app_router.dart';
 import 'package:sonora/core/theme/app_theme.dart';
 
+final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 class SonoraApp extends ConsumerStatefulWidget {
   const SonoraApp({super.key});
 
@@ -44,12 +46,22 @@ class _SonoraAppState extends ConsumerState<SonoraApp> with WidgetsBindingObserv
         unawaited(ref.read(libraryControllerProvider.notifier).clearLocal());
       }
     });
+    ref.listen(playbackFailuresProvider, (previous, next) {
+      final message = next.valueOrNull;
+      if (message == null) {
+        return;
+      }
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+    });
 
     final router = ref.watch(goRouterProvider);
     return MaterialApp.router(
       title: AppConstants.appName,
       theme: AppTheme.dark(),
       themeMode: ThemeMode.dark,
+      scaffoldMessengerKey: scaffoldMessengerKey,
       routerConfig: router,
     );
   }

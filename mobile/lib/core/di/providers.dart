@@ -14,6 +14,7 @@ import 'package:sonora/features/auth/auth_state.dart';
 import 'package:sonora/features/library/library_controller.dart';
 import 'package:sonora/features/library/playlist_detail_controller.dart';
 import 'package:sonora/features/player/playback_controller.dart';
+import 'package:sonora/features/player/sonora_audio_handler.dart';
 import 'package:sonora/features/search/search_controller.dart';
 
 final audioHandlerProvider = Provider<AudioHandler>((ref) {
@@ -72,6 +73,14 @@ final musicRepositoryProvider = Provider<MusicRepository>((ref) {
 final playbackControllerProvider =
     StateNotifierProvider<PlaybackController, PlaybackUiState>((ref) {
   return PlaybackController(ref.watch(audioHandlerProvider));
+});
+
+final playbackFailuresProvider = StreamProvider<String>((ref) {
+  final handler = ref.watch(audioHandlerProvider);
+  if (handler is SonoraAudioHandler) {
+    return handler.playbackFailures;
+  }
+  return const Stream.empty();
 });
 
 final searchControllerProvider =

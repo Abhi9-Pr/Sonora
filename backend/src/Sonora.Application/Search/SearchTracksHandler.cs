@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Sonora.Application.Common.Caching;
@@ -82,14 +83,24 @@ public sealed class SearchTracksHandler : IRequestHandler<SearchTracksQuery, Sea
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(SourceTimeout);
+        var started = Stopwatch.StartNew();
         try
         {
             var hits = await source.SearchAsync(text, types, limit, timeout.Token).ConfigureAwait(false);
+            _logger.LogInformation(
+                "Source {SourceKey} SearchAsync completed in {ElapsedMs} ms ({HitCount} hits).",
+                source.Key,
+                started.ElapsedMilliseconds,
+                hits.Count);
             return new SourceBatch(source.Key, hits, Failed: false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            _logger.LogWarning(exception, "Search source {SourceKey} failed or timed out.", source.Key);
+            _logger.LogWarning(
+                exception,
+                "Search source {SourceKey} failed after {ElapsedMs} ms.",
+                source.Key,
+                started.ElapsedMilliseconds);
             return new SourceBatch(source.Key, [], Failed: true);
         }
     }
