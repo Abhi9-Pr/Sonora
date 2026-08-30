@@ -1,5 +1,12 @@
-namespace Sonora.Sources.Abstractions;
+using System.Text.Json.Serialization;
 
+namespace Sonora.Application.Streaming;
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(DirectStream), "direct")]
+[JsonDerivedType(typeof(SpotifyUri), "spotify")]
+[JsonDerivedType(typeof(YouTubeVideo), "youtube")]
+[JsonDerivedType(typeof(LocalFile), "local")]
 public abstract record PlaybackHandle
 {
     private PlaybackHandle()

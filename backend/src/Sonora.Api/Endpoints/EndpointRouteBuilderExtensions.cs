@@ -4,7 +4,7 @@ public static class EndpointRouteBuilderExtensions
 {
     public static WebApplication MapEndpointGroups(this WebApplication app)
     {
-        var v1 = app.MapGroup("/v1");
+        var v1 = app.MapGroup("/v1").RequireAuthorization();
         foreach (var type in typeof(IEndpointGroup).Assembly.GetTypes()
                      .Where(type => type is { IsClass: true, IsAbstract: false }
                                     && typeof(IEndpointGroup).IsAssignableFrom(type)))

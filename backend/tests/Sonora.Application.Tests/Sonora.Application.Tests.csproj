@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sonora.Application\Sonora.Application.csproj" />
     <ProjectReference Include="..\..\src\Sonora.Domain\Sonora.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Sonora.Sources\Sonora.Sources.csproj" />
   </ItemGroup>
 </Project>

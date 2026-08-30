@@ -20,5 +20,7 @@ public sealed class PlaylistItemConfiguration : IEntityTypeConfiguration<Playlis
             .WithMany()
             .HasForeignKey(item => item.TrackId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(item => new { item.PlaylistId, item.Position }).IsUnique();
     }
 }

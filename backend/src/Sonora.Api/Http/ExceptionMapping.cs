@@ -11,6 +11,7 @@ public static class ExceptionMapping
             NotFoundException => StatusCodes.Status404NotFound,
             UnauthorizedException => StatusCodes.Status401Unauthorized,
             RateLimitedException => StatusCodes.Status429TooManyRequests,
+            ConflictException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 
@@ -21,6 +22,7 @@ public static class ExceptionMapping
             NotFoundException ex => new("not_found", ex.Message, null, traceId),
             UnauthorizedException ex => new("unauthorized", ex.Message, null, traceId),
             RateLimitedException ex => new("rate_limited", ex.Message, ex.RetryAfterSeconds, traceId),
+            ConflictException ex => new("conflict", ex.Message, null, traceId),
             _ => new("internal_error", "An unexpected error occurred.", null, traceId)
         };
 }

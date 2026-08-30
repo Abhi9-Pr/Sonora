@@ -44,6 +44,16 @@ public sealed class ExceptionMappingTests
     }
 
     [Fact]
+    public void Conflict_maps_to_409()
+    {
+        var exception = new ConflictException("taken");
+        var response = ExceptionMapping.ToErrorResponse(exception, "t");
+        Assert.Equal(StatusCodes.Status409Conflict, ExceptionMapping.StatusCode(exception));
+        Assert.Equal("conflict", response.Error);
+        Assert.Equal("taken", response.Message);
+    }
+
+    [Fact]
     public void Unknown_maps_to_500_without_exception_text()
     {
         var response = ExceptionMapping.ToErrorResponse(new InvalidOperationException("secret"), "t");

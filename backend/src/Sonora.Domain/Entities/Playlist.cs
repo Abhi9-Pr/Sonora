@@ -75,12 +75,97 @@ public sealed class Playlist
             now);
     }
 
-    public PlaylistItem AddTrack(Guid trackId)
+    public void Rename(string name)
     {
-        var item = PlaylistItem.Create(Id, trackId, _items.Count);
-        _items.Add(item);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name.Trim();
         Touch();
-        return item;
+    }
+
+    public void SetDescription(string? description)
+    {
+        Description = NormalizeOptional(description);
+        Touch();
+    }
+
+    public PlaylistItem AddTrack(Guid trackId) =>
+        AddTracks([trackId], position: null).FirstOrDefault()
+        ?? _items.First(item => item.TrackId == trackId);
+
+    public IReadOnlyList<PlaylistItem> AddTracks(IReadOnlyList<Guid> trackIds, int? position)
+    {
+        var existing = _items.Select(item => item.TrackId).ToHashSet();
+        var added = new List<PlaylistItem>();
+        foreach (var trackId in trackIds)
+        {
+            if (!existing.Add(trackId))
+            {
+                continue;
+            }
+
+            added.Add(PlaylistItem.Create(Id, trackId, 0));
+        }
+
+        if (added.Count == 0)
+        {
+            return added;
+        }
+
+        var ordered = OrderedItems();
+        var insertAt = position ?? ordered.Count;
+        if (insertAt < 0 || insertAt > ordered.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(position));
+        }
+
+        ordered.InsertRange(insertAt, added);
+        _items.AddRange(added);
+        Compact(ordered);
+        return added;
+    }
+
+    public void RemoveTracks(IReadOnlyList<Guid> trackIds)
+    {
+        var remove = trackIds.ToHashSet();
+        var removed = _items.RemoveAll(item => remove.Contains(item.TrackId));
+        if (removed == 0)
+        {
+            return;
+        }
+
+        Compact(OrderedItems());
+    }
+
+    public void Reorder(int from, int to)
+    {
+        var ordered = OrderedItems();
+        if (from < 0 || to < 0 || from >= ordered.Count || to >= ordered.Count)
+        {
+            throw new ArgumentOutOfRangeException(from < 0 || from >= ordered.Count ? nameof(from) : nameof(to));
+        }
+
+        if (from == to)
+        {
+            return;
+        }
+
+        var moved = ordered[from];
+        ordered.RemoveAt(from);
+        ordered.Insert(to, moved);
+        Compact(ordered);
+    }
+
+    private List<PlaylistItem> OrderedItems() =>
+        _items.OrderBy(item => item.Position).ThenBy(item => item.AddedAt).ToList();
+
+    private void Compact(List<PlaylistItem> ordered)
+    {
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            ordered[index].SetPosition(index);
+        }
+
+        Touch();
     }
 
     private void Touch() => UpdatedAt = DateTimeOffset.UtcNow;

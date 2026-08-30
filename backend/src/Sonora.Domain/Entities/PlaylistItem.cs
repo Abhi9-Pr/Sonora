@@ -15,6 +15,16 @@ public sealed class PlaylistItem
     public int Position { get; private set; }
     public DateTimeOffset AddedAt { get; private set; }
 
+    public void SetPosition(int position)
+    {
+        if (position < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(position));
+        }
+
+        Position = position;
+    }
+
     public static PlaylistItem Create(Guid playlistId, Guid trackId, int position)
     {
         if (playlistId == Guid.Empty)

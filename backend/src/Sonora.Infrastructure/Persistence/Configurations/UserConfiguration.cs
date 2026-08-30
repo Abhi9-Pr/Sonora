@@ -13,6 +13,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(user => user.Id).HasColumnName("id");
         builder.Property(user => user.Email).HasColumnName("email").IsRequired();
+        builder.HasIndex(user => user.Email).IsUnique();
         builder.Property(user => user.PasswordHash).HasColumnName("password_hash").IsRequired();
         builder.Property(user => user.DisplayName).HasColumnName("display_name").IsRequired();
         builder.Property(user => user.CreatedAt).HasColumnName("created_at");

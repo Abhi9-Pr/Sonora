@@ -1,3 +1,5 @@
+using Sonora.Application.Streaming;
+
 namespace Sonora.Sources.Abstractions;
 
 public interface IMusicSource

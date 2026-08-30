@@ -1,11 +1,17 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Formatting.Compact;
+using Sonora.Api.Auth;
 using Sonora.Api.Endpoints;
 using Sonora.Api.Hosting;
 using Sonora.Api.Http;
 using Sonora.Api.Logging;
 using Sonora.Application;
+using Sonora.Application.Auth;
 using Sonora.Infrastructure;
+using Sonora.Infrastructure.Auth;
 using Sonora.Infrastructure.Startup;
 using Sonora.Sources;
 
@@ -38,8 +44,31 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddSources(builder.Configuration);
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddSonoraCors(builder.Environment, builder.Configuration);
+
+    var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.MapInboundClaims = false;
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = jwt.Issuer,
+                ValidateAudience = true,
+                ValidAudience = jwt.Audience,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30),
+                NameClaimType = "name",
+                RoleClaimType = "role"
+            };
+        });
+    builder.Services.AddAuthorization();
 
     if (builder.Environment.IsDevelopment())
     {
@@ -65,6 +94,8 @@ try
         };
     });
     app.UseCors(CorsExtensions.PolicyName);
+    app.UseAuthentication();
+    app.UseAuthorization();
 
     if (app.Environment.IsDevelopment())
     {

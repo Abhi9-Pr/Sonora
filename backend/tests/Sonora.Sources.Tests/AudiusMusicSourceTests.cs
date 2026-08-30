@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Sonora.Application.Streaming;
 using Sonora.Sources.Abstractions;
 using Sonora.Sources.Audius;
 using Sonora.Sources.Exceptions;

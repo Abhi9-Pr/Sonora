@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Sonora.Application.Streaming;
 using Sonora.Sources;
 using Sonora.Sources.Abstractions;
 using Sonora.Sources.Registry;

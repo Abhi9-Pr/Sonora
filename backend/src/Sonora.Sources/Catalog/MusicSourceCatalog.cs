@@ -1,9 +1,10 @@
 using Sonora.Application.Search;
+using Sonora.Application.Streaming;
 using Sonora.Sources.Abstractions;
 
 namespace Sonora.Sources.Catalog;
 
-public sealed class MusicSourceCatalog : IMusicSourceCatalog
+public sealed class MusicSourceCatalog : IMusicSourceCatalog, IStreamSourceCatalog
 {
     private readonly IMusicSourceRegistry _registry;
 
@@ -11,6 +12,12 @@ public sealed class MusicSourceCatalog : IMusicSourceCatalog
     {
         _registry = registry;
     }
+
+    public IReadOnlyList<IStreamSource> GetAll() =>
+        _registry.GetAll()
+            .Where(source => source.Caps.HasFlag(SourceCapabilities.Stream))
+            .Select(source => (IStreamSource)new StreamSourceAdapter(source))
+            .ToArray();
 
     public IReadOnlyList<ISearchableSource> GetEnabled(bool adFreeOnly, IReadOnlyList<string>? sourceKeys)
     {
@@ -61,5 +68,22 @@ public sealed class MusicSourceCatalog : IMusicSourceCatalog
                     hit.RawPopularity))
                 .ToArray();
         }
+    }
+
+    private sealed class StreamSourceAdapter : IStreamSource
+    {
+        private readonly IMusicSource _source;
+
+        public StreamSourceAdapter(IMusicSource source)
+        {
+            _source = source;
+        }
+
+        public string Key => _source.Key;
+        public int Priority => _source.Priority;
+        public bool IsAdFree => _source.IsAdFree;
+
+        public Task<PlaybackHandle> ResolveStreamAsync(string sourceTrackId, CancellationToken cancellationToken) =>
+            _source.ResolveStreamAsync(sourceTrackId, cancellationToken);
     }
 }

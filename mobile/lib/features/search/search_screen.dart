@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sonora/core/di/providers.dart';
+import 'package:sonora/features/search/search_controller.dart';
+import 'package:sonora/shared/play_track.dart';
+import 'package:sonora/shared/widgets/track_tile.dart';
+
+class SearchScreen extends ConsumerStatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final search = ref.watch(searchControllerProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Search')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _query,
+              textInputAction: TextInputAction.search,
+              decoration: const InputDecoration(
+                hintText: 'Search tracks',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: ref.read(searchControllerProvider.notifier).onQueryChanged,
+            ),
+          ),
+          Expanded(child: _body(search)),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(SearchUiState search) {
+    return switch (search.status) {
+      SearchStatus.idle => const Center(child: Text('Search for a track.')),
+      SearchStatus.loading => const Center(child: CircularProgressIndicator()),
+      SearchStatus.empty => const Center(child: Text('No tracks found.')),
+      SearchStatus.error => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(search.errorMessage ?? 'Something went wrong.'),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: ref.read(searchControllerProvider.notifier).retry,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      SearchStatus.data => ListView.separated(
+          itemCount: search.results.length,
+          separatorBuilder: (context, index) => const Divider(height: 1),
+          itemBuilder: (context, index) => TrackTile(
+            track: search.results[index],
+            onTap: () => playSonoraTrack(context, ref, search.results[index]),
+          ),
+        ),
+    };
+  }
+}

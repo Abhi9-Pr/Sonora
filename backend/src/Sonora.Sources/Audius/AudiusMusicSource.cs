@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Sonora.Application.Streaming;
 using Sonora.Sources.Abstractions;
 using Sonora.Sources.Exceptions;
 using Sonora.Sources.Http;

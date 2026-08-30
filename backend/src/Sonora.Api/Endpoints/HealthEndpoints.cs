@@ -9,7 +9,7 @@ public sealed class HealthEndpoints : IEndpointGroup
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/health", GetHealthAsync);
+        group.MapGet("/health", GetHealthAsync).AllowAnonymous();
     }
 
     void IEndpointGroup.Map(RouteGroupBuilder group) => Map(group);

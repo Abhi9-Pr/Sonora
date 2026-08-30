@@ -2,9 +2,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sonora.Application.Search;
+using Sonora.Application.Streaming;
 using Sonora.Sources.Abstractions;
 using Sonora.Sources.Audius;
 using Sonora.Sources.Catalog;
+using Sonora.Sources.Health;
 using Sonora.Sources.Registry;
 
 namespace Sonora.Sources;
@@ -17,7 +19,11 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton<IMusicSourceRegistry, MusicSourceRegistry>();
-        services.AddSingleton<IMusicSourceCatalog, MusicSourceCatalog>();
+        services.AddSingleton<MusicSourceCatalog>();
+        services.AddSingleton<IMusicSourceCatalog>(provider => provider.GetRequiredService<MusicSourceCatalog>());
+        services.AddSingleton<IStreamSourceCatalog>(provider => provider.GetRequiredService<MusicSourceCatalog>());
+        services.AddSingleton<ISourceCircuitProbe, AudiusCircuitProbe>();
+        services.AddSingleton<ISourceHealth, SourceHealth>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IAudiusNodeSelector, RandomAudiusNodeSelector>();
         services.AddOptions<AudiusOptions>()

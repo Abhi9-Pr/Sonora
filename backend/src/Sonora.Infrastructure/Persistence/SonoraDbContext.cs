@@ -15,6 +15,8 @@ public sealed class SonoraDbContext : DbContext
     public DbSet<TrackArtist> TrackArtists => Set<TrackArtist>();
     public DbSet<TrackSourceLink> TrackSourceLinks => Set<TrackSourceLink>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<LibraryTrack> LibraryTracks => Set<LibraryTrack>();
     public DbSet<Playlist> Playlists => Set<Playlist>();
     public DbSet<PlaylistItem> PlaylistItems => Set<PlaylistItem>();
     public DbSet<PlayEvent> PlayEvents => Set<PlayEvent>();

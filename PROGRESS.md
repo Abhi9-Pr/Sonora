@@ -10,14 +10,19 @@
 - Prompt 6: `IMusicSource` abstraction, registry (priority + adFreeOnly), `HttpMusicSource`, `AddSources` with no concrete sources registered.
 - Prompt 7: Audius adapter (discovery node cache, search/metadata/stream, Polly retry + circuit breaker, stubbed HTTP tests).
 - Prompt 8: Unified search (`GET /v1/search`), `ITrackMatcher`, track upsert, Redis `ICacheService`.
+- Prompt 9: Stream resolver (`GET /v1/tracks/{trackId}/stream`), `ISourceHealth`, 24h Redis cache.
+- Prompt 10: Flutter app in `mobile/` (bootstrap, AudioHandler, platform background audio, DebugPlayerScreen).
+- Prompt 11: Flutter API client, search, stream resolve, mini player / now playing.
+- Prompt 12: Auth (JWT + refresh rotation, Flutter login/register, Dio refresh interceptor).
+- Prompt 13: Library likes + playlists (keyset pagination, ownership 404, reorder, Drift offline cache).
 
 ## Current prompt
 
-None. Prompt 8 is done.
+None. Prompt 13 is done.
 
 ## Known issues
 
-- `docs/spec.md` still has no Section 5, Section 8, or Section 3.3. Error envelope and source contracts follow the prompts, not in-repo spec sections.
+- `docs/spec.md` still has no Section 5, Section 8, Section 3.3, or Section 4.2. Error envelope, source contracts, and stream DTO field names follow the prompts, not in-repo spec sections.
 - Creating the HNSW index inside an EF transaction can fail on some Postgres setups (`CREATE INDEX ... USING hnsw` cannot run in a transaction). If Development auto-migrate errors on that index, rerun with `migrationBuilder.Sql(..., suppressTransaction: true)` for the HNSW index.
 
 ## Decisions log
@@ -37,6 +42,9 @@ None. Prompt 8 is done.
 - Features register HTTP routes by implementing `IEndpointGroup` (static `Map` for call sites like `SearchEndpoints.Map(group)`). `MapEndpointGroups()` maps them under `/v1`.
 - 500 responses use a generic message; the exception is logged, not returned. `RateLimitedException` sets the `Retry-After` header.
 - CORS: any origin in Development; `Cors:Origins` in Production.
+- Auth is Identity-lite: BCrypt passwords, hand-rolled JWT (15m, `sub`/`email`/`name`), opaque 256-bit refresh tokens hashed with SHA-256 in `refresh_tokens` (30d). Rotation + reuse detection revokes the replacement chain. `/v1/auth/*` and `/v1/health` are anonymous; other `/v1` routes require JWT. Login/register are rate-limited in Redis (token bucket, 5 / 15m per email). `ICurrentUser` reads HttpContext claims. Flutter stores tokens in secure storage and refreshes on 401 with a mutex.
+- Library likes live in `library_tracks` (keyset on `added_at` desc, `id` desc). Playlists are user-owned; missing or other-user ids return 404 not 403. Add-to-playlist is idempotent. Reorder runs in a DB transaction and rewrites contiguous positions. Deletes return 204. Flutter mirrors likes/playlists in Drift and syncs on login and app resume.
+- Stream resolve: `StreamResolver` tries local/offline (`ILocalStreamResolver`, no-op for now), then ad-free `IStreamSource`s by `Priority`, then ad-supported only when `prefs.AdFreeOnly` is false. Open circuits (`ISourceHealth`) are skipped. Failures continue the chain. If nothing resolves and the track has ad-supported links, `Result.NoAdFreeSource` → 409 `{ error: "no_ad_free_source", availableWithAds }`. Missing track → 404. No remaining source → 503 `source_unavailable`. Successful handles cache 24h as `stream:{trackId}:{adFreeOnly}`. `PlaybackHandle` lives in Application (`kind` discriminator) so Application does not reference Sources. Audius Polly circuit is a shared policy instance queried by `AudiusCircuitProbe`.
 - Search: `SearchTracksHandler` fans out to `IMusicSourceCatalog` (3s per source), merges via `ITrackMatcher` (ISRC or TitleNorm + ±4000ms; ISRC confidence 1.0 otherwise Dice token-set ratio). Differing ISRCs do not merge. Results cache 6h in Redis under `search:{titleNorm}:{sources}:{adFreeOnly}:{limit}`. Application depends on `ICacheService` only; Redis stays in Infrastructure. `GET /v1/search` validates `q` 1..200 and `limit` 1..50 (default 25); `adFreeOnly` defaults true. `docs/spec.md` still has no Section 8 — DTO field names follow Prompt 8.
 - `docs/spec.md` has no Section 3.3. Source contracts follow Prompt 6. Registry orders by ascending `Priority` (then key). `AddSources` registers the registry and, when `Sources:Audius:Enabled` is true, `AudiusMusicSource`. `SearchQuery.Types` is `IReadOnlyList<string>`. `TrackMetadata` includes identity fields plus `AlbumName`, `ReleaseYear`, and `OfflineAllowed` (from Audius `downloadable`).
 - Audius: `GET https://api.audius.co` discovery, cache 1h, failover to another node on 5xx/429/408. `app_name` on `/v1` requests (default `Sonora`). Optional `x-api-key` from `Sources:Audius:ApiKey` or `Audius:ApiKey` ([docs](https://audius.co/skill.md)). Stream URL is handed to the client (`audio/mpeg`); the server does not download `/stream`. Polly: 3 retries with exponential backoff + jitter, advanced circuit breaker 5 failures / 30s open 60s. Official REST docs URL from the prompt 404s; endpoints match `https://api.audius.co/v1` and live discovery JSON.
