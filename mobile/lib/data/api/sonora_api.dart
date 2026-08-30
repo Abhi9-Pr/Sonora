@@ -8,6 +8,10 @@ import 'package:sonora/data/api/dtos/search_dtos.dart';
 
 part 'sonora_api.g.dart';
 
+/// REST client. Every path includes `/v1`.
+///
+/// `API_BASE_URL` (and Dio `baseUrl`) must be the origin only — `scheme://host:port` —
+/// with no path. Do not append `/v1`; a doubled prefix is a configuration error.
 @RestApi()
 abstract class SonoraApi {
   factory SonoraApi(Dio dio, {String baseUrl}) = _SonoraApi;

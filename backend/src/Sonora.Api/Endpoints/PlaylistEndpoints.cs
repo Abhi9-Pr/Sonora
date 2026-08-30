@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Sonora.Application.Playlists;
 
 namespace Sonora.Api.Endpoints;
@@ -73,7 +74,7 @@ public sealed class PlaylistEndpoints : IEndpointGroup
 
     private static async Task<IResult> RemoveItemsAsync(
         Guid id,
-        RemovePlaylistItemsBody body,
+        [FromBody] RemovePlaylistItemsBody body,
         IMediator mediator,
         CancellationToken cancellationToken)
     {

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sonora/core/constants/app_constants.dart';
+import 'package:sonora/data/api/api_base_url.dart';
 import 'package:sonora/data/api/auth_interceptor.dart';
 import 'package:sonora/data/api/error_envelope_interceptor.dart';
 import 'package:sonora/data/auth/token_store.dart';
@@ -11,9 +12,11 @@ Dio createSonoraDio({
   Future<bool> Function()? refresh,
   void Function()? onSessionExpired,
 }) {
+  final configured = baseUrl ?? AppConstants.apiBaseUrl;
+  assertApiBaseUrlIsOrigin(configured);
   final dio = Dio(
     BaseOptions(
-      baseUrl: baseUrl ?? AppConstants.apiBaseUrl,
+      baseUrl: normalizeApiBaseUrl(configured),
       connectTimeout: const Duration(seconds: 10),
       sendTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 10),

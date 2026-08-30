@@ -49,7 +49,7 @@ None. Phase 0 is done.
 - Track `FeatureVector` / `TagVector` are `float[]?` in Domain and mapped to `vector(64)` / `vector(128)` in Infrastructure so Domain does not reference pgvector.
 - Connection string key is `ConnectionStrings:Postgres`. `dotnet ef` uses `DesignTimeDbContextFactory` (no Design package on the API project).
 - Composite keys: `track_artists` (track_id, artist_id, role), `track_source_links` (track_id, source_key), `playlist_items` (playlist_id, track_id), `feedback` (user_id, track_id, created_at).
-- Database bootstrap probes `127.0.0.1:5432` / `:6379` first (2s), then `docker info` or the Docker named pipe/socket, then `docker compose up -d` for the missing service. Set `Database:SkipBootstrap` to true in CI. Auto-migrate runs only when `IHostEnvironment.IsDevelopment()` is true.
+- Database bootstrap probes the host/port from the Postgres (`NpgsqlConnectionStringBuilder`) and Redis connection strings first (2s). If the port is open but the expected database/instance is not, it logs a warning naming host and port (likely a collision). Then `docker info` or the Docker named pipe/socket, then `docker compose up -d` for the missing service. Set `Database:SkipBootstrap` to true in CI. Auto-migrate runs only when `IHostEnvironment.IsDevelopment()` is true.
 - Features register HTTP routes by implementing `IEndpointGroup` (static `Map` for call sites like `SearchEndpoints.Map(group)`). `MapEndpointGroups()` maps them under `/v1`.
 - 500 responses use a generic message; the exception is logged, not returned. `RateLimitedException` sets the `Retry-After` header.
 - CORS: any origin in Development; `Cors:Origins` in Production.

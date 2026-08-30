@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Sonora.Infrastructure.Persistence;
+using StackExchange.Redis;
 
 namespace Sonora.Infrastructure.Startup;
 
@@ -39,9 +42,11 @@ public static class DatabaseBootstrapper
 
         var connectionString = configuration.GetConnectionString("Postgres")
             ?? throw new InvalidOperationException("Connection string 'Postgres' is not configured.");
+        var redisConnectionString = configuration.GetConnectionString("Redis")
+            ?? throw new InvalidOperationException("Connection string 'Redis' is not configured.");
 
         await EnsurePostgresAsync(connectionString, environment, logger).ConfigureAwait(false);
-        await EnsureRedisAsync(environment, logger).ConfigureAwait(false);
+        await EnsureRedisAsync(redisConnectionString, environment, logger).ConfigureAwait(false);
 
         if (environment.IsDevelopment())
         {
@@ -60,85 +65,141 @@ public static class DatabaseBootstrapper
         IHostEnvironment environment,
         ILogger logger)
     {
-        if (await CanConnectToPostgresAsync(connectionString, TimeSpan.FromSeconds(LocalProbeTimeoutSeconds))
-                .ConfigureAwait(false))
+        var (host, port, database) = ParsePostgresEndpoint(connectionString);
+        var endpoint = $"{host}:{port}";
+        var probeTimeout = TimeSpan.FromSeconds(LocalProbeTimeoutSeconds);
+
+        if (await CanConnectToPostgresAsync(connectionString, probeTimeout).ConfigureAwait(false))
         {
-            logger.LogInformation("Using locally installed PostgreSQL on localhost:5432.");
+            logger.LogInformation("Using locally installed PostgreSQL on {Endpoint}.", endpoint);
             return;
+        }
+
+        if (await CanTcpConnectAsync(host, port, probeTimeout).ConfigureAwait(false))
+        {
+            logger.LogWarning(
+                "A server is listening on {Host}:{Port} but it is not the expected PostgreSQL database '{Database}'. Another project may already be using this port.",
+                host,
+                port,
+                database);
         }
 
         if (!await IsDockerAvailableAsync().ConfigureAwait(false))
         {
             throw CreateUnavailableException(
                 "PostgreSQL",
-                "localhost:5432",
+                endpoint,
                 "Install PostgreSQL 16 locally (with pgvector) or install Docker Desktop / Docker Engine and run `docker compose up -d` from the repository root.");
         }
 
         await StartComposeServicesAsync(environment, logger, "postgres").ConfigureAwait(false);
 
         if (!await WaitUntilAsync(
-                () => CanConnectToPostgresAsync(connectionString, TimeSpan.FromSeconds(LocalProbeTimeoutSeconds)),
+                () => CanConnectToPostgresAsync(connectionString, probeTimeout),
                 TimeSpan.FromSeconds(ReadyWaitTimeoutSeconds)).ConfigureAwait(false))
         {
             throw new InvalidOperationException(
-                "Docker is available but PostgreSQL did not accept connections on localhost:5432 within 60 seconds. Check `docker compose ps` and container logs for the postgres service.");
+                $"Docker is available but PostgreSQL did not accept connections on {endpoint} within {ReadyWaitTimeoutSeconds} seconds. Check `docker compose ps` and container logs for the postgres service.");
         }
 
-        logger.LogInformation("Using Docker Compose PostgreSQL on localhost:5432.");
+        logger.LogInformation("Using Docker Compose PostgreSQL on {Endpoint}.", endpoint);
     }
 
     private static async Task EnsureRedisAsync(
+        string connectionString,
         IHostEnvironment environment,
         ILogger logger)
     {
-        if (await CanConnectToRedisAsync(TimeSpan.FromSeconds(LocalProbeTimeoutSeconds)).ConfigureAwait(false))
+        var (host, port) = ParseRedisEndpoint(connectionString);
+        var endpoint = $"{host}:{port}";
+        var probeTimeout = TimeSpan.FromSeconds(LocalProbeTimeoutSeconds);
+
+        if (await CanConnectToRedisAsync(host, port, probeTimeout).ConfigureAwait(false))
         {
-            logger.LogInformation("Using locally installed Redis on localhost:6379.");
+            logger.LogInformation("Using locally installed Redis on {Endpoint}.", endpoint);
             return;
+        }
+
+        if (await CanTcpConnectAsync(host, port, probeTimeout).ConfigureAwait(false))
+        {
+            logger.LogWarning(
+                "A server is listening on {Host}:{Port} but it is not the expected Redis instance. Another project may already be using this port.",
+                host,
+                port);
         }
 
         if (!await IsDockerAvailableAsync().ConfigureAwait(false))
         {
             throw CreateUnavailableException(
                 "Redis",
-                "localhost:6379",
+                endpoint,
                 "Install Redis locally or install Docker Desktop / Docker Engine and run `docker compose up -d` from the repository root.");
         }
 
         await StartComposeServicesAsync(environment, logger, "redis").ConfigureAwait(false);
 
         if (!await WaitUntilAsync(
-                () => CanConnectToRedisAsync(TimeSpan.FromSeconds(LocalProbeTimeoutSeconds)),
+                () => CanConnectToRedisAsync(host, port, probeTimeout),
                 TimeSpan.FromSeconds(ReadyWaitTimeoutSeconds)).ConfigureAwait(false))
         {
             throw new InvalidOperationException(
-                "Docker is available but Redis did not accept connections on localhost:6379 within 60 seconds. Check `docker compose ps` and container logs for the redis service.");
+                $"Docker is available but Redis did not accept connections on {endpoint} within {ReadyWaitTimeoutSeconds} seconds. Check `docker compose ps` and container logs for the redis service.");
         }
 
-        logger.LogInformation("Using Docker Compose Redis on localhost:6379.");
+        logger.LogInformation("Using Docker Compose Redis on {Endpoint}.", endpoint);
+    }
+
+    private static (string Host, int Port, string? Database) ParsePostgresEndpoint(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var host = string.IsNullOrWhiteSpace(builder.Host) ? "localhost" : builder.Host;
+        var port = builder.Port > 0 ? builder.Port : 5432;
+        return (host, port, builder.Database);
+    }
+
+    private static (string Host, int Port) ParseRedisEndpoint(string connectionString)
+    {
+        var options = ConfigurationOptions.Parse(connectionString);
+        if (options.EndPoints.Count == 0)
+        {
+            return ("localhost", 6379);
+        }
+
+        return options.EndPoints[0] switch
+        {
+            DnsEndPoint dns => (dns.Host, dns.Port > 0 ? dns.Port : 6379),
+            IPEndPoint ip => (ip.Address.ToString(), ip.Port > 0 ? ip.Port : 6379),
+            _ => ("localhost", 6379)
+        };
     }
 
     private static async Task<bool> CanConnectToPostgresAsync(string connectionString, TimeSpan timeout)
     {
         try
         {
-            var configured = new NpgsqlConnectionStringBuilder(connectionString);
-            var local = new NpgsqlConnectionStringBuilder
+            var builder = new NpgsqlConnectionStringBuilder(connectionString)
             {
-                Host = "127.0.0.1",
-                Port = 5432,
-                Username = configured.Username,
-                Password = configured.Password,
-                Database = configured.Database,
                 Timeout = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds)),
                 CommandTimeout = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds))
             };
 
-            await using var connection = new NpgsqlConnection(local.ConnectionString);
+            await using var connection = new NpgsqlConnection(builder.ConnectionString);
             using var cts = new CancellationTokenSource(timeout);
             await connection.OpenAsync(cts.Token).ConfigureAwait(false);
-            return connection.State == System.Data.ConnectionState.Open;
+            if (connection.State != System.Data.ConnectionState.Open)
+            {
+                return false;
+            }
+
+            var expected = builder.Database;
+            if (string.IsNullOrWhiteSpace(expected))
+            {
+                return true;
+            }
+
+            await using var command = new NpgsqlCommand("select current_database()", connection);
+            var current = Convert.ToString(await command.ExecuteScalarAsync(cts.Token).ConfigureAwait(false));
+            return string.Equals(current, expected, StringComparison.Ordinal);
         }
         catch (Exception)
         {
@@ -146,13 +207,44 @@ public static class DatabaseBootstrapper
         }
     }
 
-    private static async Task<bool> CanConnectToRedisAsync(TimeSpan timeout)
+    private static async Task<bool> CanConnectToRedisAsync(string host, int port, TimeSpan timeout)
     {
         try
         {
             using var client = new TcpClient();
             using var cts = new CancellationTokenSource(timeout);
-            await client.ConnectAsync("127.0.0.1", 6379, cts.Token).ConfigureAwait(false);
+            await client.ConnectAsync(host, port, cts.Token).ConfigureAwait(false);
+            if (!client.Connected)
+            {
+                return false;
+            }
+
+            var stream = client.GetStream();
+            var ping = Encoding.ASCII.GetBytes("*1\r\n$4\r\nPING\r\n");
+            await stream.WriteAsync(ping, cts.Token).ConfigureAwait(false);
+            var buffer = new byte[64];
+            var read = await stream.ReadAsync(buffer, cts.Token).ConfigureAwait(false);
+            if (read <= 0)
+            {
+                return false;
+            }
+
+            var response = Encoding.ASCII.GetString(buffer, 0, read);
+            return response.Contains("+PONG", StringComparison.Ordinal);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<bool> CanTcpConnectAsync(string host, int port, TimeSpan timeout)
+    {
+        try
+        {
+            using var client = new TcpClient();
+            using var cts = new CancellationTokenSource(timeout);
+            await client.ConnectAsync(host, port, cts.Token).ConfigureAwait(false);
             return client.Connected;
         }
         catch (Exception)
